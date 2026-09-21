@@ -10,7 +10,7 @@ func enableCloseOnExec(_ fd: Int32) {
 
 /// A pseudo-terminal pair.
 ///
-/// Nohup always runs commands under a PTY, never a pipe: a pipe makes libc use full
+/// Tether always runs commands under a PTY, never a pipe: a pipe makes libc use full
 /// block buffering, so a program's output would arrive in 4 KB chunks instead of
 /// streaming line by line. A TTY makes programs line-buffer (or unbuffer) as they do in
 /// a real terminal.

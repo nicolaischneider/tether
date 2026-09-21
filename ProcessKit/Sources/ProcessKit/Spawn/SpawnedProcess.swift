@@ -62,7 +62,7 @@ public final class SpawnedProcess: @unchecked Sendable {
         self.pid = pid
         self.masterFD = masterFD
         self.startTime = startTime
-        self.queue = DispatchQueue(label: "com.nicolaischneider.Nohup.process.\(pid)")
+        self.queue = DispatchQueue(label: "com.nicolaischneider.Tether.process.\(pid)")
     }
 
     /// Begins streaming output and watching for exit. Call once.

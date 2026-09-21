@@ -16,7 +16,7 @@ public enum ShellEnvironmentError: Error, Equatable, Sendable {
 /// Captures the environment of a fresh login+interactive shell, exactly as a new
 /// Terminal tab would see it, and caches it for the app's lifetime.
 ///
-/// The whole point of Nohup is that spawned commands resolve Homebrew, pyenv, docker,
+/// The whole point of Tether is that spawned commands resolve Homebrew, pyenv, docker,
 /// aliases and functions the same way Terminal does. That only holds if we launch the
 /// user's real shell with `~/.zprofile` **and** `~/.zshrc` sourced (`-l -i`) and read
 /// back the resulting environment before spawning anything.
@@ -26,7 +26,7 @@ public actor ShellEnvironment {
     /// rc files (prompt frameworks, `echo`-happy `.zshrc`s) wrote to stdout first.
     /// The first `env` record is concatenated directly after it, so slicing on this
     /// exact string leaves the payload starting cleanly at the first `KEY=VALUE`.
-    static let sentinel = "==NOHUP_ENV_SENTINEL_8f3a2c=="
+    static let sentinel = "==TETHER_ENV_SENTINEL_8f3a2c=="
 
     /// Hard ceiling on the capture. Not optional: an rc file that blocks on input would
     /// otherwise hang the app launch path forever, since there is no TTY to satisfy it.

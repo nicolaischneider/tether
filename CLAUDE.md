@@ -2,7 +2,7 @@
 
 ## What this is
 
-Nohup — a macOS menu-bar-only app that runs predefined shell commands as hidden
+Tether — a macOS menu-bar-only app that runs predefined shell commands as hidden
 background processes. Read `PLAN.md` before starting work; it is the specification and
 the phase order is binding.
 
@@ -19,7 +19,7 @@ cd ProcessKit && swift test --filter SpawnerTests
 Only build the app target when the change touches UI or the app shell:
 
 ```bash
-xcodebuild -scheme Nohup -configuration Debug build 2>&1 | tail -40
+xcodebuild -scheme Tether -configuration Debug build 2>&1 | tail -40
 ```
 
 The app cannot be meaningfully launched from the command line for verification — it has

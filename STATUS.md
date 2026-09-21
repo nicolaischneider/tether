@@ -1,4 +1,4 @@
-# Nohup — Status Handoff (Phases 0–8 implemented)
+# Tether — Status Handoff (Phases 0–8 implemented)
 
 Updated 2026-07-28. The full v1 feature set from `PLAN.md` is implemented in ProcessKit
 with tests, plus the SwiftUI app-target UI. `swift test` is green (48 tests) and the app
@@ -23,7 +23,7 @@ target builds and runs.
 | 8 | Docker detached-run detection + warning (v1 fallback) | Done + tests |
 
 `swift test` → **48 tests in 12 suites pass** (stable across repeated parallel and serial
-runs). App target builds: `xcodebuild -project Nohup.xcodeproj -scheme Nohup -configuration
+runs). App target builds: `xcodebuild -project Tether.xcodeproj -scheme Tether -configuration
 Debug build` → BUILD SUCCEEDED.
 
 ---
@@ -38,8 +38,8 @@ ProcessKit/Sources/ProcessKit/
 ├── Store/  CommandDefinition, CommandStore
 └── Manager/ ProcessState, ManagedProcess, ProcessManager,
              AppSupport, OrphanReaper, DockerAwareness
-Nohup/  (thin app shell)
-├── NohupApp.swift, AppDelegate.swift, AppModel.swift
+Tether/  (thin app shell)
+├── TetherApp.swift, AppDelegate.swift, AppModel.swift
 └── Views/ MenuContentView, ProcessRowView, ProcessStatusDisplay,
           CommandEditorView, LogView
 ```

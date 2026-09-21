@@ -16,6 +16,11 @@ struct MenuContentView: View {
     @State private var visibleCommands: [CommandDefinition] = []
     @State private var visibleStates: [UUID: ProcessState] = [:]
     @State private var adHocText: String = ""
+    /// Measured height of the command list's content. `ScrollView` has no intrinsic
+    /// height, and `MenuBarExtra`'s window sizes itself before the scroll content
+    /// reports one — which collapsed the list to a single row on first open. Measuring
+    /// the content and pinning an explicit height makes the first paint correct.
+    @State private var listContentHeight: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -41,7 +46,7 @@ struct MenuContentView: View {
 
     private var header: some View {
         HStack {
-            Text("Nohup")
+            Text("Tether")
                 .font(.headline)
             Spacer()
             Text(runningSummary)
@@ -74,8 +79,16 @@ struct MenuContentView: View {
                     }
                 }
                 .padding(.vertical, 4)
+                // The scroll content is proposed an unconstrained height, so this
+                // reports the full natural height even while the frame below is still
+                // collapsed — which is what lets the first measurement correct it.
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    listContentHeight = height
+                }
             }
-            .frame(maxHeight: 320)
+            .frame(height: listContentHeight > 0 ? min(listContentHeight, 320) : nil)
         }
     }
 
@@ -121,7 +134,7 @@ struct MenuContentView: View {
 
             Spacer()
 
-            Button("Quit Nohup") {
+            Button("Quit Tether") {
                 NSApplication.shared.terminate(nil)
             }
             .keyboardShortcut("q")

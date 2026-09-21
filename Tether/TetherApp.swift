@@ -1,6 +1,6 @@
 //
-//  NohupApp.swift
-//  Nohup
+//  TetherApp.swift
+//  Tether
 //
 //  Created by knc on 28.07.26.
 //
@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct NohupApp: App {
+struct TetherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
 
@@ -16,7 +16,7 @@ struct NohupApp: App {
         MenuBarExtra {
             MenuContentView(model: model)
         } label: {
-            Image("NohupIcon")
+            Image("TetherIcon")
                 .renderingMode(.template)
         }
         .menuBarExtraStyle(.window)

@@ -3,7 +3,7 @@ import Foundation
 /// Resolves the app's Application Support locations, shared by the command store and the
 /// running-process registry.
 enum AppSupport {
-    static let bundleID = "com.nicolaischneider.Nohup"
+    static let bundleID = "com.nicolaischneider.Tether"
 
     static func directory() -> URL {
         let base = FileManager.default

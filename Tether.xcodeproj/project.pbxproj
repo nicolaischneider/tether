@@ -11,13 +11,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A3D8F297301918A80020C0CE /* Nohup.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nohup.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3D8F297301918A80020C0CE /* Tether.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tether.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A3D8F299301918A80020C0CE /* Nohup */ = {
+		A3D8F299301918A80020C0CE /* Tether */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Nohup;
+			path = Tether;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -37,7 +37,7 @@
 		A3D8F28E301918A80020C0CE = {
 			isa = PBXGroup;
 			children = (
-				A3D8F299301918A80020C0CE /* Nohup */,
+				A3D8F299301918A80020C0CE /* Tether */,
 				A3D8F298301918A80020C0CE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -45,7 +45,7 @@
 		A3D8F298301918A80020C0CE /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A3D8F297301918A80020C0CE /* Nohup.app */,
+				A3D8F297301918A80020C0CE /* Tether.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -53,9 +53,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A3D8F296301918A80020C0CE /* Nohup */ = {
+		A3D8F296301918A80020C0CE /* Tether */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A3D8F2A2301918A90020C0CE /* Build configuration list for PBXNativeTarget "Nohup" */;
+			buildConfigurationList = A3D8F2A2301918A90020C0CE /* Build configuration list for PBXNativeTarget "Tether" */;
 			buildPhases = (
 				A3D8F293301918A80020C0CE /* Sources */,
 				A3D8F294301918A80020C0CE /* Frameworks */,
@@ -66,14 +66,14 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A3D8F299301918A80020C0CE /* Nohup */,
+				A3D8F299301918A80020C0CE /* Tether */,
 			);
-			name = Nohup;
+			name = Tether;
 			packageProductDependencies = (
 				A3D8F2B73019294D0020C0CE /* ProcessKit */,
 			);
-			productName = Nohup;
-			productReference = A3D8F297301918A80020C0CE /* Nohup.app */;
+			productName = Tether;
+			productReference = A3D8F297301918A80020C0CE /* Tether.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -91,7 +91,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A3D8F292301918A80020C0CE /* Build configuration list for PBXProject "Nohup" */;
+			buildConfigurationList = A3D8F292301918A80020C0CE /* Build configuration list for PBXProject "Tether" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -108,7 +108,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A3D8F296301918A80020C0CE /* Nohup */,
+				A3D8F296301918A80020C0CE /* Tether */,
 			);
 		};
 /* End PBXProject section */
@@ -275,7 +275,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.nicolaischneider.Nohup;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nicolaischneider.Tether;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -308,7 +308,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.nicolaischneider.Nohup;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nicolaischneider.Tether;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -323,7 +323,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A3D8F292301918A80020C0CE /* Build configuration list for PBXProject "Nohup" */ = {
+		A3D8F292301918A80020C0CE /* Build configuration list for PBXProject "Tether" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A3D8F2A0301918A90020C0CE /* Debug */,
@@ -332,7 +332,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A3D8F2A2301918A90020C0CE /* Build configuration list for PBXNativeTarget "Nohup" */ = {
+		A3D8F2A2301918A90020C0CE /* Build configuration list for PBXNativeTarget "Tether" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A3D8F2A3301918A90020C0CE /* Debug */,

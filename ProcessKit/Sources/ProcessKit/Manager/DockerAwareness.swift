@@ -1,6 +1,6 @@
 import Foundation
 
-/// Detects the one command shape Nohup cannot track honestly: a detached `docker run`.
+/// Detects the one command shape Tether cannot track honestly: a detached `docker run`.
 ///
 /// `docker run -d` returns immediately and the container lives under the Docker daemon,
 /// so there is no child process to follow — the row would read "exited 0" while the
@@ -53,9 +53,9 @@ public enum DockerAwareness {
     public static func warning(for command: String) -> String? {
         guard isDetachedDockerRun(command) else { return nil }
         return """
-        This is a detached `docker run` (-d). Nohup cannot track a detached container's \
+        This is a detached `docker run` (-d). Tether cannot track a detached container's \
         state — the process exits immediately while the container keeps running. Drop \
-        `-d` so the container runs in the foreground and Nohup can follow it.
+        `-d` so the container runs in the foreground and Tether can follow it.
         """
     }
 }

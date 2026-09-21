@@ -1,4 +1,4 @@
-# Nohup
+# Tether
 
 A macOS menu-bar app to run shell commands as hidden background processes. Ideal for endless tasks such as `tail`, `docker run`, etc.
 
@@ -6,7 +6,7 @@ A macOS menu-bar app to run shell commands as hidden background processes. Ideal
 
 **Requires macOS 13+.**
 
-**Option 1**: Open `Nohup.xcodeproj` in Xcode and run.
+**Option 1**: Open `Tether.xcodeproj` in Xcode and run.
 **Option 2**: Get binary from release page.
 
 > Move binary into `/Applications` folder.

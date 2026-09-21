@@ -8,7 +8,7 @@ import Foundation
 public actor CommandStore {
 
     /// Default bundle id used when none is available (e.g. running under `swift test`).
-    static let defaultBundleID = "com.nicolaischneider.Nohup"
+    static let defaultBundleID = "com.nicolaischneider.Tether"
 
     private let fileURL: URL
     private var commands: [CommandDefinition]

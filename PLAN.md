@@ -1,4 +1,4 @@
-# Nohup — Implementation Plan
+# Tether — Implementation Plan
 
 A macOS menu-bar-only app that launches predefined shell commands as hidden background
 processes, each behaving exactly as if it were typed into a fresh Terminal tab.
@@ -62,10 +62,10 @@ so it can be built and tested with `swift build` / `swift test` without invoking
 `xcodebuild`. Keep it this way — it makes the iteration loop seconds instead of minutes.
 
 ```
-Nohup/
-├── Nohup.xcodeproj
-├── Nohup/                     # App target — thin
-│   ├── NohupApp.swift         # @main, MenuBarExtra, LSUIElement
+Tether/
+├── Tether.xcodeproj
+├── Tether/                     # App target — thin
+│   ├── TetherApp.swift         # @main, MenuBarExtra, LSUIElement
 │   ├── Views/
 │   │   ├── MenuContentView.swift
 │   │   ├── ProcessRowView.swift
@@ -111,7 +111,7 @@ Nohup/
 **Goal:** a buildable, runnable, empty menu bar app plus an empty package.
 
 Tasks:
-1. Confirm the Xcode project builds: `xcodebuild -scheme Nohup -configuration Debug build`
+1. Confirm the Xcode project builds: `xcodebuild -scheme Tether -configuration Debug build`
 2. Create the `ProcessKit` package with a `Package.swift` targeting `.macOS(.v13)`.
 3. Add `ProcessKit` to the app target as a local package dependency.
 4. Verify `LSUIElement` is `true` — running the app shows a status item and no Dock icon.

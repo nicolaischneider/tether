@@ -9,7 +9,7 @@ struct CommandStoreTests {
     /// A unique temp directory per test.
     private func tempDirectory() -> URL {
         FileManager.default.temporaryDirectory
-            .appendingPathComponent("NohupTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("TetherTests-\(UUID().uuidString)", isDirectory: true)
     }
 
     @Test("round-trips commands through disk")
