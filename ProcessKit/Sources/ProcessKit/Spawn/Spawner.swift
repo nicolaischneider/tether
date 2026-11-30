@@ -9,7 +9,8 @@ public struct SpawnRequest: Sendable {
     public var command: String
     /// The environment to run under — normally the captured login-shell environment.
     public var environment: [String: String]
-    /// Working directory, or `nil` to inherit the app's.
+    /// Working directory, or `nil` to inherit the app's. (`ProcessManager` defaults it to
+    /// `$HOME`, as a fresh Terminal tab would.)
     public var workingDirectory: String?
     /// Login shell always (`-l`); interactive (`-i`) too when true, so `~/.zshrc`'s
     /// aliases and functions resolve. Defaults to true per the project's core promise.
@@ -77,8 +78,8 @@ public enum Spawner {
             }
         }
         // The master and slave are close-on-exec, so they close themselves at exec — no
-        // `addclose` here, which would otherwise risk closing fd 9 if master/slave had
-        // been allocated as fd 9 and then `dup2`'d over.
+        // `addclose` here, which would otherwise risk closing a target fd (0/1/2 or
+        // `DeathPipe.childFD`) if master/slave had been allocated at that number.
 
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)

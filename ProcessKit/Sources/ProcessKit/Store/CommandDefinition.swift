@@ -9,7 +9,7 @@ public struct CommandDefinition: Codable, Identifiable, Equatable, Sendable {
     public var name: String
     /// The command line handed to the shell.
     public var command: String
-    /// Directory to run in, or `nil` to inherit the app's.
+    /// Directory to run in (`~` is expanded), or `nil` for the home directory.
     public var workingDirectory: String?
     /// Per-command environment overrides layered on top of the captured shell env.
     public var environment: [String: String]

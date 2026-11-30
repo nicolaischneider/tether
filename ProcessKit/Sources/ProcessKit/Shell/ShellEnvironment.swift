@@ -135,7 +135,10 @@ public actor ShellEnvironment {
 
             var fileActions: posix_spawn_file_actions_t?
             posix_spawn_file_actions_init(&fileActions)
-            // Child: stdout -> write end; stderr silenced so rc noise never reaches us.
+            // Child: stdin from /dev/null, so an rc file that reads input gets EOF at once
+            // instead of blocking until the timeout; stdout -> write end; stderr silenced
+            // so rc noise never reaches us.
+            posix_spawn_file_actions_addopen(&fileActions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
             posix_spawn_file_actions_adddup2(&fileActions, writeFD, STDOUT_FILENO)
             posix_spawn_file_actions_addopen(&fileActions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
             posix_spawn_file_actions_addclose(&fileActions, readFD)
@@ -166,22 +169,38 @@ public actor ShellEnvironment {
             return (pid, readFD)
         }
 
-        // Read stdout to EOF on this thread; race it against a timeout timer.
+        // Read stdout to EOF and reap the shell, each on its own thread, and race the
+        // shell's exit against the timeout.
         let readHandle = FileHandle(fileDescriptor: readFD, closeOnDealloc: true)
         let box = DataBox()
-        let done = DispatchSemaphore(value: 0)
+        let readDone = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
             box.data = (try? readHandle.readToEnd()) ?? Data()
-            done.signal()
+            readDone.signal()
+        }
+        let exited = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            reap(pid)
+            exited.signal()
         }
 
-        if done.wait(timeout: .now() + timeout) == .timedOut {
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
             kill(-pid, SIGKILL)
-            _ = done.wait(timeout: .now() + 1)
-            reap(pid)
+            _ = exited.wait(timeout: .now() + 1)
+            _ = readDone.wait(timeout: .now() + 1)
             throw ShellEnvironmentError.timedOut
         }
-        reap(pid)
+
+        // The shell has exited, so its output is complete. EOF normally arrives at the
+        // same moment, but a background job started by an rc file inherits stdout and can
+        // hold the pipe open indefinitely. Kill what is left of the group so the read
+        // finishes. (The group id cannot have been reused while members remain.)
+        if readDone.wait(timeout: .now() + 0.5) == .timedOut {
+            kill(-pid, SIGKILL)
+            guard readDone.wait(timeout: .now() + 1) == .success else {
+                throw ShellEnvironmentError.timedOut
+            }
+        }
         return box.data
     }
 

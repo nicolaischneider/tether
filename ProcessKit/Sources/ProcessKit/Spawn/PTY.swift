@@ -36,9 +36,9 @@ struct PTY {
         // Both ends are close-on-exec. The parent keeps the master, so no *future* child
         // may inherit it. And by relying on close-on-exec instead of explicit `addclose`
         // file actions, the spawn never risks closing a descriptor it just `dup2`'d onto
-        // fd 9 for the death pipe — `dup2` clears close-on-exec on its target, so 0/1/2
-        // and 9 survive exec while the original master/slave numbers close cleanly, even
-        // when one of them happened to be allocated as fd 9.
+        // a target fd — `dup2` clears close-on-exec on its target, so 0/1/2 and the
+        // death-pipe fd survive exec while the original master/slave numbers close
+        // cleanly, even when one of them happened to share a target's number.
         enableCloseOnExec(master)
         enableCloseOnExec(slave)
     }

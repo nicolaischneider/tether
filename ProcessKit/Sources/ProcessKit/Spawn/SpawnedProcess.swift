@@ -140,9 +140,4 @@ public final class SpawnedProcess: @unchecked Sendable {
             kill(-pgid, SIGKILL)
         }
     }
-
-    /// Sends a signal to the whole process group immediately.
-    public func signalGroup(_ signal: Int32) {
-        kill(-pgid, signal)
-    }
 }

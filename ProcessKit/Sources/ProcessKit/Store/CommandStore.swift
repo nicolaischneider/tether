@@ -7,16 +7,13 @@ import Foundation
 /// so a bad edit never crashes the app or silently loses data.
 public actor CommandStore {
 
-    /// Default bundle id used when none is available (e.g. running under `swift test`).
-    static let defaultBundleID = "com.nicolaischneider.Tether"
-
     private let fileURL: URL
     private var commands: [CommandDefinition]
 
     /// - Parameter directory: where to store `commands.json`. Defaults to
     ///   `~/Library/Application Support/<bundle-id>/`.
     public init(directory: URL? = nil) {
-        let resolvedDirectory = directory ?? Self.defaultDirectory()
+        let resolvedDirectory = directory ?? AppSupport.directory()
         self.fileURL = resolvedDirectory.appendingPathComponent("commands.json")
         self.commands = Self.load(from: fileURL, directory: resolvedDirectory)
     }
@@ -26,7 +23,7 @@ public actor CommandStore {
     /// Reads the saved library synchronously from the default location, for populating the
     /// UI at launch before any `await` — so the list isn't briefly empty on first paint.
     public nonisolated static func loadInitial() -> [CommandDefinition] {
-        let directory = defaultDirectory()
+        let directory = AppSupport.directory()
         return load(from: directory.appendingPathComponent("commands.json"), directory: directory)
     }
 
@@ -82,12 +79,5 @@ public actor CommandStore {
             .appendingPathExtension("corrupt-\(Int(Date().timeIntervalSince1970)).json")
         try? fileManager.moveItem(at: fileURL, to: backupURL)
         return []
-    }
-
-    private static func defaultDirectory() -> URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        let bundleID = Bundle.main.bundleIdentifier ?? defaultBundleID
-        return base.appendingPathComponent(bundleID, isDirectory: true)
     }
 }

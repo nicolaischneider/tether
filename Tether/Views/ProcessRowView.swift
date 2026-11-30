@@ -66,6 +66,9 @@ struct ProcessRowView: View {
 
     @ViewBuilder
     private var rowActions: some View {
+        if isActive {
+            Button("Restart") { model.restart(definition) }
+        }
         Button("Show Logs") { openWindow(id: "log", value: definition.id) }
         Button("Edit…") { onEdit(definition) }
         Divider()
@@ -76,7 +79,7 @@ struct ProcessRowView: View {
     private var statusLine: some View {
         if let since = state?.runningSince {
             // Auto-updating relative uptime.
-            Text("Running · ") + Text(since, style: .relative)
+            Text("Running · \(since, style: .relative)")
         } else if let state {
             Text(state.summary)
         } else {

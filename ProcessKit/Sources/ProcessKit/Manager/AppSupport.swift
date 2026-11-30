@@ -3,6 +3,7 @@ import Foundation
 /// Resolves the app's Application Support locations, shared by the command store and the
 /// running-process registry.
 enum AppSupport {
+    /// Fallback when there is no bundle identifier (e.g. running under `swift test`).
     static let bundleID = "com.nicolaischneider.Tether"
 
     static func directory() -> URL {

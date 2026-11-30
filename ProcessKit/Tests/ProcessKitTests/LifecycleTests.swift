@@ -57,6 +57,20 @@ struct OrphanReaperTests {
         try JSONEncoder().encode(entries).write(to: url)
     }
 
+    @Test("a new run's registry replaces the previous run's entries rather than keeping them")
+    func registryStartsFresh() async throws {
+        let url = registryURL()
+        let stale = RegistryEntry(pgid: 4242, startSeconds: 1)
+        try write([stale], to: url)
+
+        let registry = RunningRegistry(fileURL: url)
+        let fresh = RegistryEntry(pgid: 4343, startSeconds: 2)
+        await registry.add(fresh)
+
+        let onDisk = try JSONDecoder().decode([RegistryEntry].self, from: Data(contentsOf: url))
+        #expect(onDisk == [fresh])
+    }
+
     @Test("start-time verification distinguishes our process from a recycled pid")
     func startTimeVerification() {
         // Our own process is trivially inspectable.

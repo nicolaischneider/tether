@@ -1,19 +1,24 @@
 # Tether
 
-A macOS menu-bar app to run shell commands as hidden background processes. Ideal for endless tasks such as `tail`, `docker run`, etc.
+A macOS menu-bar app that runs shell commands in the background. Handy for things you'd
+otherwise leave a Terminal tab open for, like dev servers, `tail -f` or `docker run`.
 
 ## Install
 
-**Requires macOS 13+.**
+Requires macOS 26.5+.
 
-**Option 1**: Open `Tether.xcodeproj` in Xcode and run.
-**Option 2**: Get binary from release page.
-
-> Move binary into `/Applications` folder.
+Open `Tether.xcodeproj` in Xcode and run, or grab the app from Releases and move it to
+`/Applications`.
 
 ## Usage
 
-- Click the menu-bar icon → **Add Command** (give it a name + command), or type an ad-hoc command in the field and hit **Run**.
-- Commands can be stopped any time.
+- Click the menu-bar icon → **Add Command**, give it a name and a command, hit ▶.
+- Or type a one-off command in the field at the bottom and hit **Run**.
+- Use the **⋯** menu on a row to restart, view logs, edit or delete.
 
-Commands run in your real login shell, so Homebrew, pyenv, aliases, etc. all resolve just like a fresh Terminal tab. **Quitting the app stops everything it started.**
+Commands run in your normal shell setup, so Homebrew, pyenv, aliases etc. work just like
+in Terminal.
+
+**Quitting Tether stops everything it started**, even if it crashes.
+
+`docker run -d` can't be tracked. Drop the `-d` and Tether will manage the container.

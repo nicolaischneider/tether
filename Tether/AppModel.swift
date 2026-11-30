@@ -22,8 +22,6 @@ final class AppModel {
     var transients: [CommandDefinition] = []
     /// Live process states, keyed by definition id.
     var states: [UUID: ProcessState] = [:]
-    /// The ad-hoc command field's text.
-    var adHocCommand: String = ""
     /// Draft definitions being edited in an editor window, keyed by id.
     var drafts: [UUID: CommandDefinition] = [:]
 
@@ -43,10 +41,9 @@ final class AppModel {
         // Third line of defence: clean up anything a previous crash left running.
         ProcessManager.reapOrphansFromPreviousRun()
 
-        // Clean-quit path: stop everything, bounded, before the app exits.
+        // Clean-quit path: stop everything and wait (bounded) for it to exit.
         TerminationBridge.shared.handler = { [manager] in
             await manager.stopAll()
-            try? await Task.sleep(nanoseconds: 800_000_000)
         }
 
         Task { await bootstrap() }
@@ -74,25 +71,25 @@ final class AppModel {
         Task { await manager.stop(id) }
     }
 
-    func restart(_ id: UUID) {
-        Task { try? await manager.restart(id) }
+    /// Restarts with `definition` as it is now, so edits made while it ran take effect.
+    func restart(_ definition: CommandDefinition) {
+        Task { try? await manager.restart(definition.id, using: definition) }
     }
 
     func output(for id: UUID) async -> [String] {
         await manager.output(for: id)
     }
 
-    /// Runs the ad-hoc field as a transient, unsaved command.
-    func runAdHoc() {
-        let command = adHocCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Runs `text` as a transient, unsaved command.
+    func runAdHoc(_ text: String) {
+        let command = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !command.isEmpty else { return }
         let transient = CommandDefinition(name: command, command: command)
         transients.append(transient)
-        adHocCommand = ""
         start(transient)
     }
 
-    // MARK: - Editing drafts (shown in a real editor window, not a popover sheet)
+    // MARK: - Editing drafts (edited inline in the menu-bar popover)
 
     /// Creates a blank draft and returns its id, to open an editor window for.
     func newDraft() -> UUID {

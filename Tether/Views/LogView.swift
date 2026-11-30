@@ -11,7 +11,8 @@ struct LogView: View {
     @State private var lines: [String] = []
 
     private var title: String {
-        guard let processID, let definition = model.commands.first(where: { $0.id == processID })
+        guard let processID,
+              let definition = model.displayedCommands.first(where: { $0.id == processID })
         else { return "Log" }
         return definition.name
     }

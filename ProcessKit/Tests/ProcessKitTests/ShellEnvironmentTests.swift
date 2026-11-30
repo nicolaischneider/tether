@@ -103,4 +103,22 @@ struct ShellEnvironmentCaptureTests {
             _ = try await shell.environment()
         }
     }
+
+    @Test("finishes once the shell exits, even if an rc-file job still holds stdout open")
+    func lingeringBackgroundJob() async throws {
+        // A fake "shell" that leaves a background job holding its stdout, then runs the
+        // capture command and exits. The pipe never reaches EOF on its own.
+        let script = FileManager.default.temporaryDirectory
+            .appendingPathComponent("linger-\(UUID().uuidString).sh")
+        try "#!/bin/sh\nsleep 30 &\nexec /bin/sh -c \"$4\"\n"
+            .write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        defer { try? FileManager.default.removeItem(at: script) }
+
+        let started = Date()
+        let shell = ShellEnvironment(shellPath: script.path, timeout: 3)
+        let env = try await shell.environment()
+        #expect(env["PATH"] != nil)
+        #expect(Date().timeIntervalSince(started) < 2)
+    }
 }

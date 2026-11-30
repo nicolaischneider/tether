@@ -1,28 +1,19 @@
 // swift-tools-version: 6.3
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
+/// All of Tether's logic: shell environment capture, PTY + `posix_spawn`, output
+/// buffering, persistence and the process manager. The app target is a thin SwiftUI
+/// shell over this.
 let package = Package(
     name: "ProcessKit",
     platforms: [.macOS(.v13)],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "ProcessKit",
-            targets: ["ProcessKit"]
-        ),
+        .library(name: "ProcessKit", targets: ["ProcessKit"]),
     ],
     targets: [
-        // Targets are the basic building blocks of a packqage, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
-        .target(
-            name: "ProcessKit"
-        ),
-        .testTarget(
-            name: "ProcessKitTests",
-            dependencies: ["ProcessKit"]
-        ),
+        .target(name: "ProcessKit"),
+        .testTarget(name: "ProcessKitTests", dependencies: ["ProcessKit"]),
     ],
     swiftLanguageModes: [.v6]
 )

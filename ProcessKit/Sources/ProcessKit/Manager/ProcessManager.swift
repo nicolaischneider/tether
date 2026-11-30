@@ -22,6 +22,12 @@ public actor ProcessManager {
     private let shellEnvironment: ShellEnvironment
     private let registry: RunningRegistry
     private var processes: [UUID: ManagedProcess] = [:]
+    /// States for definitions that have no live instance to carry them: `.starting` while
+    /// a launch is in flight, `.failed` when one could not launch. Takes precedence over
+    /// the (older) state of any previous instance in `processes`.
+    private var pendingStates: [UUID: ProcessState] = [:]
+    /// In-flight launches the user stopped before they spawned.
+    private var cancelledStarts: Set<UUID> = []
     private var observers: [UUID: AsyncStream<[UUID: ProcessState]>.Continuation] = [:]
 
     public init(shellEnvironment: ShellEnvironment = ShellEnvironment()) {
@@ -46,22 +52,33 @@ public actor ProcessManager {
 
     // MARK: - Public surface
 
-    /// Starts a definition. Starting one that is already active is a no-op (the UI offers
-    /// an explicit restart). Returns the definition id, which keys `stop`/`restart`/etc.
+    /// Starts a definition. Starting one that is already active (or already launching) is
+    /// a no-op; the UI offers an explicit restart. Returns the definition id, which keys
+    /// `stop`/`restart`/etc.
     @discardableResult
     public func start(_ definition: CommandDefinition) async throws -> UUID {
-        if let existing = processes[definition.id], existing.state.isActive {
-            return definition.id
-        }
+        let id = definition.id
+        if isActive(id) { return id }
 
-        setState(.starting, for: definition.id, definition: definition)
+        // Recorded before the first suspension point, so a re-entrant `start` of the same
+        // definition (a double-click) sees it as active and does not spawn a second copy.
+        pendingStates[id] = .starting
+        cancelledStarts.remove(id)
+        publish()
 
         let environment: [String: String]
         do {
             environment = try await shellEnvironment.environment()
         } catch {
-            finishState(.failed("Could not read shell environment: \(error)"), for: definition.id)
+            fail(id, "Could not read shell environment: \(error)")
             throw ProcessManagerError.shellEnvironmentUnavailable
+        }
+
+        if cancelledStarts.remove(id) != nil {
+            // Stopped while we waited for the environment: never spawn.
+            pendingStates[id] = nil
+            publish()
+            return id
         }
 
         var merged = environment
@@ -71,7 +88,7 @@ public actor ProcessManager {
             shellPath: shellEnvironment.shellPath,
             command: definition.command,
             environment: merged,
-            workingDirectory: definition.workingDirectory,
+            workingDirectory: Self.resolveWorkingDirectory(definition.workingDirectory, home: merged["HOME"]),
             interactive: definition.useInteractiveShell
         )
 
@@ -82,16 +99,13 @@ public actor ProcessManager {
         do {
             result = try Spawner.spawn(request, deathPipe: true)
         } catch let error as SpawnError {
-            finishState(.failed("Failed to launch: \(error)"), for: definition.id)
+            fail(id, "Failed to launch: \(error)")
             throw ProcessManagerError.spawnFailed(error)
         }
         let spawned = result.process
 
-        // Record the group so a later launch can reap it if we die uncleanly.
-        if let startSeconds = OrphanReaper.kernelStartSeconds(of: spawned.pid) {
-            await registry.add(RegistryEntry(pgid: spawned.pid, startSeconds: startSeconds))
-        }
-
+        // Into the table with no suspension point since the spawn, so the process is
+        // always reachable by `stop`/`stopAll` from here on.
         let output = OutputBuffer(capacity: definition.logLineLimit)
         let managed = ManagedProcess(
             definition: definition,
@@ -100,8 +114,15 @@ public actor ProcessManager {
             deathPipeWriteFD: result.deathPipeWriteFD ?? -1,
             state: .running(pid: spawned.pid, since: spawned.startTime)
         )
-        processes[definition.id] = managed
+        processes[id] = managed
+        pendingStates[id] = nil
         publish()
+
+        // Record the group so a later launch can reap it if we die uncleanly. Done before
+        // exit monitoring begins, so the matching `remove` can never overtake this `add`.
+        if let startSeconds = OrphanReaper.kernelStartSeconds(of: spawned.pid) {
+            await registry.add(RegistryEntry(pgid: spawned.pid, startSeconds: startSeconds))
+        }
 
         // Output is delivered on the process's private queue; exit hops onto the actor.
         spawned.start(
@@ -110,37 +131,59 @@ public actor ProcessManager {
                 Task { await self?.handleExit(instance: managed, status: status) }
             }
         )
-        return definition.id
+        return id
     }
 
-    /// Stops a running process. Its exit callback moves it to `.terminated`. No-op if it
-    /// is not active.
+    /// Stops a process. Its exit callback moves it to `.terminated`. A launch still
+    /// waiting on the shell environment is cancelled instead. No-op if not active.
     public func stop(_ id: UUID) {
+        if case .starting = pendingStates[id] {
+            cancelledStarts.insert(id)
+            return
+        }
         guard let managed = processes[id], managed.state.isActive else { return }
         managed.process.terminate()
     }
 
     /// Stops the process (if running), waits for it to actually exit, then starts a fresh
-    /// instance of the same definition.
+    /// instance.
+    ///
+    /// - Parameter definition: the definition to start, for when it was edited while the
+    ///   old instance ran. Defaults to the one the running instance was started from.
     @discardableResult
-    public func restart(_ id: UUID) async throws -> UUID {
+    public func restart(_ id: UUID, using definition: CommandDefinition? = nil) async throws -> UUID {
         guard let managed = processes[id] else {
-            throw ProcessManagerError.unknownProcess(id)
+            guard let definition else { throw ProcessManagerError.unknownProcess(id) }
+            return try await start(definition)
         }
-        let definition = managed.definition
         if managed.state.isActive {
             await withCheckedContinuation { continuation in
                 managed.exitWaiters.append(continuation)
                 managed.process.terminate()
             }
         }
-        return try await start(definition)
+        return try await start(definition ?? managed.definition)
     }
 
-    /// Stops every active process. Used at quit.
-    public func stopAll() {
-        for managed in processes.values where managed.state.isActive {
-            managed.process.terminate()
+    /// Stops every active process and waits, bounded, for them to exit. Used at quit.
+    ///
+    /// Each tree gets `SIGTERM`, then `SIGKILL` after `grace` seconds; this returns as
+    /// soon as everything has exited, and in any case shortly after the `SIGKILL`.
+    /// Anything that survives even that is left to the death pipes and, failing those,
+    /// to the orphan reaper on next launch.
+    public func stopAll(grace: TimeInterval = 2) async {
+        for (id, state) in pendingStates where state == .starting {
+            cancelledStarts.insert(id)
+        }
+        let active = processes.values.filter { $0.state.isActive }
+        guard !active.isEmpty else { return }
+        for managed in active {
+            managed.process.terminate(grace: grace)
+        }
+        // Polling lets each exit callback run on this actor while we wait.
+        let deadline = Date().addingTimeInterval(grace + 0.5)
+        while active.contains(where: { $0.state.isActive }), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 50_000_000)
         }
     }
 
@@ -151,7 +194,7 @@ public actor ProcessManager {
 
     /// A snapshot of every process's state.
     public func snapshot() -> [UUID: ProcessState] {
-        processes.mapValues { $0.state }
+        processes.mapValues { $0.state }.merging(pendingStates) { _, pending in pending }
     }
 
     /// A live stream of state snapshots. Each subscriber gets the current snapshot
@@ -169,6 +212,24 @@ public actor ProcessManager {
 
     // MARK: - Internals
 
+    private func isActive(_ id: UUID) -> Bool {
+        if case .starting = pendingStates[id] { return true }
+        return processes[id]?.state.isActive ?? false
+    }
+
+    /// Where a definition runs. A fresh Terminal tab opens in `$HOME`; a GUI app's own
+    /// working directory is `/`, so "inherit the app's" would be the wrong default.
+    static func resolveWorkingDirectory(_ directory: String?, home: String?) -> String? {
+        guard let directory, !directory.isEmpty else { return home }
+        return (directory as NSString).expandingTildeInPath
+    }
+
+    private func fail(_ id: UUID, _ reason: String) {
+        cancelledStarts.remove(id)
+        pendingStates[id] = .failed(reason)
+        publish()
+    }
+
     private func handleExit(instance: ManagedProcess, status: ProcessExitStatus) {
         // Close the death-pipe write end so the watchdog subshell gets EOF and exits,
         // and drop the group from the crash-recovery registry — this exit was clean.
@@ -176,46 +237,28 @@ public actor ProcessManager {
         let pgid = instance.process.pgid
         Task { await registry.remove(pgid: pgid) }
 
-        // Ignore a stale exit from a process that has since been replaced (restart), but
-        // still resume its waiters below so a pending restart can proceed.
-        let isCurrent = processes[instance.definition.id] === instance
-        if isCurrent {
-            let now = Date()
-            switch status {
-            case .exited(let code):
-                instance.state = .exited(code: code, at: now)
-            case .terminated(let signal):
-                instance.state = .terminated(signal: signal, at: now)
-            }
+        let now = Date()
+        switch status {
+        case .exited(let code):
+            instance.state = .exited(code: code, at: now)
+        case .terminated(let signal):
+            instance.state = .terminated(signal: signal, at: now)
+        }
+        // Only the current instance is visible; a replaced one (restart) changes nothing
+        // on screen, but its waiters must still resume so the restart can proceed.
+        if processes[instance.definition.id] === instance {
             publish()
         }
         for waiter in instance.exitWaiters { waiter.resume() }
         instance.exitWaiters.removeAll()
     }
 
-    private func setState(_ state: ProcessState, for id: UUID, definition: CommandDefinition) {
-        if let managed = processes[id] {
-            managed.state = state
-        }
-        // A `.starting` state before a ManagedProcess exists is published from the
-        // transient snapshot below; the real entry lands once spawned.
-        publish(overriding: [id: state])
-    }
-
-    private func finishState(_ state: ProcessState, for id: UUID) {
-        if let managed = processes[id] {
-            managed.state = state
-        }
-        publish(overriding: [id: state])
-    }
-
     private func removeObserver(_ id: UUID) {
         observers[id] = nil
     }
 
-    private func publish(overriding overrides: [UUID: ProcessState] = [:]) {
-        var snap = snapshot()
-        for (id, state) in overrides { snap[id] = state }
+    private func publish() {
+        let snap = snapshot()
         for continuation in observers.values {
             continuation.yield(snap)
         }

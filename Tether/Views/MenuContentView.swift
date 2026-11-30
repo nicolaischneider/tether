@@ -153,8 +153,7 @@ struct MenuContentView: View {
     }
 
     private func runAdHoc() {
-        model.adHocCommand = adHocText
-        model.runAdHoc()
+        model.runAdHoc(adHocText)
         adHocText = ""
         refresh()
     }

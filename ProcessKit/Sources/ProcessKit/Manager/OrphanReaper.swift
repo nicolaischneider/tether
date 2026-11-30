@@ -16,13 +16,16 @@ struct RegistryEntry: Codable, Equatable, Sendable {
 /// Persisted to disk on every change so that if the app is force-killed, the next launch
 /// still has the list and can reap leftovers (the death pipe is the first line of
 /// defence; this is the backstop for when even that fails).
+///
+/// Holds only *this* run's groups: it starts empty and its first write replaces whatever
+/// the file held. A previous run's entries are `OrphanReaper.reap`'s to deal with, so
+/// reaping must happen before the first spawn — otherwise they are overwritten unreaped.
 actor RunningRegistry {
     private let fileURL: URL
-    private var entries: [RegistryEntry]
+    private var entries: [RegistryEntry] = []
 
     init(fileURL: URL = AppSupport.fileURL("running.json")) {
         self.fileURL = fileURL
-        self.entries = Self.read(fileURL)
     }
 
     func add(_ entry: RegistryEntry) {
@@ -45,13 +48,6 @@ actor RunningRegistry {
         if let data = try? JSONEncoder().encode(entries) {
             try? data.write(to: fileURL, options: .atomic)
         }
-    }
-
-    private static func read(_ url: URL) -> [RegistryEntry] {
-        guard let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode([RegistryEntry].self, from: data)
-        else { return [] }
-        return decoded
     }
 }
 

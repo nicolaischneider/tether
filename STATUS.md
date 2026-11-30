@@ -1,8 +1,8 @@
 # Tether — Status Handoff (Phases 0–8 implemented)
 
-Updated 2026-07-28. The full v1 feature set from `PLAN.md` is implemented in ProcessKit
-with tests, plus the SwiftUI app-target UI. `swift test` is green (48 tests) and the app
-target builds and runs.
+Updated 2026-11-30. The full v1 feature set from `PLAN.md` is implemented in ProcessKit
+with tests, plus the SwiftUI app-target UI. `swift test` is green (56 tests) and the app
+target builds with no warnings.
 
 `PLAN.md` is the spec; `CLAUDE.md` the working rules.
 
@@ -19,11 +19,10 @@ target builds and runs.
 | 4 | `CommandDefinition`, `CommandStore` (atomic JSON, corrupt-tolerant) | Done + tests |
 | 5 | `ProcessManager` actor, `ProcessState`, state stream | Done + tests |
 | 6 | Death pipe watchdog, orphan reaper, clean-quit | Done + tests (manual force-quit check pending) |
-| 7 | SwiftUI UI (menu list, ad-hoc, log window, editor) | Done, builds; **needs visual walkthrough** |
+| 7 | SwiftUI UI (menu list, ad-hoc, log window, editor, restart) | Done, builds; **needs visual walkthrough** |
 | 8 | Docker detached-run detection + warning (v1 fallback) | Done + tests |
 
-`swift test` → **48 tests in 12 suites pass** (stable across repeated parallel and serial
-runs). App target builds: `xcodebuild -project Tether.xcodeproj -scheme Tether -configuration
+`swift test` → **56 tests in 12 suites pass** (stable across repeated runs). App target builds: `xcodebuild -project Tether.xcodeproj -scheme Tether -configuration
 Debug build` → BUILD SUCCEEDED.
 
 ---
@@ -71,6 +70,28 @@ These were each found by a failing test and are load-bearing:
 7. **`RingBuffer` iterates Unicode scalars**, not `Character`s — `\r\n` is one grapheme
    cluster, so a Character loop never sees the `\r`/`\n` separately.
 
+Found and fixed in the 2026-11-30 review, each with a test that fails without the fix:
+
+8. **`ProcessManager.start` marks the id `.starting` before its first `await`**, and puts
+   the spawned process in the table with no suspension point after the spawn. Before, a
+   double-click during env capture spawned twice and orphaned the first copy from the
+   table, where `stop` and `stopAll` could not reach it.
+9. **`.starting`/`.failed` live in `pendingStates`**, merged into every snapshot. Before,
+   a launch failure was published only once and vanished at the next state change, and
+   `.starting` was written onto the previous, exited instance, which made a dead pgid
+   look active to `stop`. `stop` during `.starting` now cancels the launch.
+10. **`RunningRegistry` starts empty each run.** It used to load the previous run's file
+    and write those entries back on the first spawn, so stale entries piled up forever.
+    Reaping must therefore run before the first spawn (`AppModel.init` does this).
+11. **Quit waits for exits.** `stopAll(grace:)` sends SIGTERM, SIGKILLs after 2s, and returns
+    as soon as everything has exited (at most ~2.5s). It replaces a fixed 0.8s sleep that
+    quit before the 5s SIGKILL escalation, so SIGTERM-ignoring trees outlived a clean quit.
+12. **Default working directory is `$HOME`**, as in a fresh Terminal tab. A GUI app's cwd is
+    `/`. A leading `~` in `workingDirectory` is expanded.
+13. **Env capture finishes when the shell exits**, not only at pipe EOF. A background job
+    started by an rc file inherits stdout and kept the pipe open, which made capture time
+    out and every launch fail. Capture stdin is now `/dev/null`.
+
 The spawn-heavy integration suites are marked `.serialized` so many `zsh -l -i` login
 shells don't fork-storm the machine and cause flaky, load-induced timeouts.
 
@@ -98,7 +119,16 @@ The package logic is tested; these require running the app from Xcode:
   path is not implemented.
 - **Log streaming** in `LogView` polls the ring buffer every 0.4s rather than subscribing
   to a push stream. Fine for v1; a per-process output `AsyncStream` would be tighter.
-- Open project-config decisions from before still stand: `MACOSX_DEPLOYMENT_TARGET = 26.5`
-  vs PLAN's macOS 13; app-target `SWIFT_VERSION = 5.0` (ProcessKit is Swift 6). Not blocking.
+- **Ad-hoc rows disappear as soon as they exit**, so a short ad-hoc command's output and
+  any error (e.g. "command not found") can't be seen. By design so far; worth revisiting.
+- **Finished processes are never dropped from `ProcessManager`'s table**, so each keeps
+  its output buffer (≤500 lines) until quit. This is negligible unless you run thousands
+  of ad-hoc commands.
+- The editor only exposes name + command. Working directory, env overrides, the
+  interactive toggle and the log limit are in the model and `commands.json` but not the UI
+  (PLAN Phase 7 lists them).
+- Open project-config decisions still stand: `MACOSX_DEPLOYMENT_TARGET = 26.5` vs PLAN's
+  macOS 13 (the app code builds for 14.0 because `@Observable` needs it, which was verified
+  by building with that override); app-target `SWIFT_VERSION = 5.0` (ProcessKit is Swift 6).
 - Don't launch the app concurrently with a heavy `swift test` run — the fork-storm can
   starve it into unresponsiveness. Normal use is unaffected.
